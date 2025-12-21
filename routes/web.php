@@ -20,7 +20,8 @@ require __DIR__.'/auth.php';
 // 🔹 Dashboard
 Route::get('/dashboard', function () {
     return view('dashboard', [
-        'title' => 'Dashboard'
+        'totalItems' => \App\Models\Item::count(),
+        'totalUsers' => \App\Models\User::count(),
     ]);
 })->middleware(['auth'])->name('dashboard');
 
