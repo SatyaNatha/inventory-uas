@@ -21,10 +21,6 @@
     </div>
     <div class="flex gap-4">
         <div>
-            <label class="block font-semibold">Quantity</label>
-            <input type="number" name="quantity" value="{{ old('quantity', $item->quantity) }}" class="border rounded p-2 w-32">
-        </div>
-        <div>
             <label class="block font-semibold">Harga</label>
             <input type="number" name="price" value="{{ old('price', $item->price) }}" class="border rounded p-2 w-40">
         </div>

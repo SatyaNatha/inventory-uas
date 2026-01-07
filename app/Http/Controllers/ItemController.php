@@ -6,12 +6,13 @@ use App\Models\Item;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use App\Models\ActivityLog;
 
 class ItemController extends Controller
 {
     public function index()
     {
-        $items = Item::latest()->get();
+        $items = Item::with('stockTransactions')->latest()->get();
         return view('items.index', compact('items'));
     }
 
@@ -26,7 +27,6 @@ class ItemController extends Controller
             'code' => 'required|string|max:50|unique:items,code',
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'quantity' => 'required|integer|min:0',
             'price' => 'required|numeric|min:0',
             'image' => 'nullable|image|max:2048',
         ]);
@@ -37,7 +37,13 @@ class ItemController extends Controller
 
         $validated['created_by'] = Auth::id();
 
-        Item::create($validated);
+        $item = Item::create($validated);
+
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'CREATE',
+            'description' => "Menambahkan barang {$item->name}"
+        ]);
 
         return redirect()->route('items.index')->with('success', 'Barang berhasil ditambahkan!');
     }
@@ -49,35 +55,43 @@ class ItemController extends Controller
 
     public function update(Request $request, Item $item)
     {
-        $validated = $request->validate([
-            'code' => 'required|string|max:50|unique:items,code,' . $item->id,
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'quantity' => 'required|integer|min:0',
-            'price' => 'required|numeric|min:0',
-            'image' => 'nullable|image|max:2048',
+        $oldPrice = $item->price;
+
+        $item->update($request->all());
+
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'UPDATE',
+            'description' => "Mengubah harga barang {$item->name} dari {$oldPrice} menjadi {$item->price}"
         ]);
 
-        if ($request->hasFile('image')) {
-            if ($item->image) {
-                Storage::disk('public')->delete($item->image);
-            }
-            $validated['image'] = $request->file('image')->store('items', 'public');
-        }
-
-        $item->update($validated);
-
-        return redirect()->route('items.index')->with('success', 'Barang berhasil diperbarui!');
+        return redirect()->route('items.index');
     }
 
     public function destroy(Item $item)
     {
+        $itemName = $item->name;
+
         if ($item->image) {
             Storage::disk('public')->delete($item->image);
         }
 
         $item->delete();
 
-        return redirect()->route('items.index')->with('success', 'Barang berhasil dihapus!');
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'DELETE',
+            'description' => "Menghapus barang {$itemName}"
+        ]);
+
+        return redirect()->route('items.index')->with('success', 'Barang berhasil dihapus');
+    }
+    
+    public function show(Item $item)
+    {
+        // load transaksi stok untuk detail
+        $item->load('stockTransactions');
+
+        return view('items.show', compact('item'));
     }
 }

@@ -6,14 +6,21 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use App\Models\Item;
+
 
 class UserController extends Controller
 {
     // Menampilkan daftar user
     public function index()
     {
-        $users = User::latest()->paginate(10);
-        return view('admin.users.index', compact('users'));
+        $users = User::paginate(10);
+
+        $totalAsset = Item::all()->sum(function ($item) {
+            return $item->price * $item->stock;
+        });
+
+        return view('admin.users.index', compact('users', 'totalAsset'));
     }
 
     // Form tambah user
